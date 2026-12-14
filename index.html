@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171a2b">
+<title>레조넌스 알까기 카운터</title>
+<style>
+:root{color-scheme:dark;--bg:#101322;--panel:#1b2035;--panel2:#252c46;--text:#f5f6ff;--muted:#aab1ca;--accent:#9b8cff;--green:#69dfad;--pink:#ff8dc7}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#252849 0,#101322 58%);font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;color:var(--text);min-height:100vh;padding:20px 14px 36px}
+main{max-width:480px;margin:auto}.header{text-align:center;margin:8px 0 20px}.egg{font-size:32px}.header h1{font-size:23px;margin:4px 0}.header p{color:var(--muted);font-size:12px;margin:0}
+.card{background:rgba(27,32,53,.94);border:1px solid #343b5b;border-radius:20px;padding:17px;margin:12px 0;box-shadow:0 10px 30px #05071155}
+.stats{text-align:center;background:linear-gradient(135deg,#292b52,#20263e)}.eyebrow{color:var(--muted);font-size:12px}.big{font-size:42px;font-weight:800;letter-spacing:-1px;margin:2px 0}.shiny{color:var(--pink);font-weight:700}
+.buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+button{border:0;border-radius:14px;padding:14px 10px;font-size:16px;font-weight:750;color:white;background:var(--accent);cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.98)}button.secondary{background:#3a4261}button.green{background:#237e66}button.pink{background:#9a4778}button.small{font-size:13px;padding:10px}
+h2{font-size:15px;margin:0 0 13px}label{display:block;color:var(--muted);font-size:12px;margin:10px 0 6px}
+input{width:100%;background:#111629;border:1px solid #414967;border-radius:11px;padding:12px;color:white;font-size:16px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.muted{color:var(--muted);font-size:12px}
+.track{height:10px;background:#111629;border-radius:20px;overflow:hidden;margin:10px 0 5px}.fill{height:100%;width:0;background:linear-gradient(90deg,#70dfad,#9b8cff);border-radius:20px;transition:width .2s}
+.result{font-size:25px;font-weight:800;color:var(--green);margin:4px 0}
+.footer{text-align:center;color:var(--muted);font-size:11px;line-height:1.6;margin-top:18px}
+</style>
+</head>
+<body>
+<main>
+ <header class="header"><div class="egg">🥚 ✨</div><h1>레조넌스 알까기 카운터</h1><p>SHINY HUNT TRACKER</p></header>
+ <section class="card stats">
+  <div class="eyebrow">누적 부화 횟수</div><div class="big" id="count">0회</div>
+  <div class="shiny">✨ 이로치 <span id="shiny">0</span>마리</div>
+  <div class="buttons">
+   <button id="plus">＋ 1 부화</button><button class="secondary" id="minus">－ 1 취소</button>
+   <button class="pink" id="shinyPlus">✨ 이로치 부화</button><button class="secondary" id="shinyMinus">이로치 −1</button>
+  </div>
+ </section>
+ <section class="card">
+  <h2>🎯 목표 설정</h2>
+  <label for="goal">목표 부화 횟수</label><input id="goal" type="number" min="0" step="1" value="500">
+  <div class="row" style="margin-top:13px"><span class="muted">목표까지 남은 횟수</span><strong id="remain">500회</strong></div>
+  <div class="track"><div class="fill" id="bar"></div></div><div class="muted" id="progress">0.0% 달성</div>
+ </section>
+ <section class="card">
+  <h2>🍀 이로치 확률 계산</h2>
+  <label for="rate">1회 부화당 확률 (1/N)</label><input id="rate" type="number" min="1" step="1" value="4096">
+  <div class="muted" style="margin-top:12px">현재 부화 횟수 기준, 한 번 이상 이로치가 나올 누적 확률</div>
+  <div class="result" id="chance">0.000%</div>
+  <div class="muted">매회 확률이 동일하고 서로 독립적이라고 가정한 계산이야.</div>
+ </section>
+ <section class="card">
+  <div class="row"><span class="muted">기록은 이 기기의 브라우저에 자동 저장돼.</span><button class="small secondary" id="reset">초기화</button></div>
+ </section>
+ <div class="footer">게임 위에 겹쳐 표시되는 창은 아니야.<br>크롬에서 열어두거나 홈 화면에 추가해 사용할 수 있어.</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let state={count:0,shiny:0,goal:500,rate:4096};
+try{const saved=JSON.parse(localStorage.getItem('resonanceEggCounter')||'{}');state={...state,...saved}}catch(e){}
+function save(){localStorage.setItem('resonanceEggCounter',JSON.stringify(state));render()}
+function render(){
+ $('count').textContent=state.count.toLocaleString('ko-KR')+'회';
+ $('shiny').textContent=state.shiny.toLocaleString('ko-KR');
+ $('goal').value=state.goal;$('rate').value=state.rate;
+ const g=Math.max(0,Number(state.goal)||0),r=Math.max(1,Number(state.rate)||4096);
+ const remain=Math.max(0,g-state.count),pct=g?Math.min(100,state.count/g*100):0;
+ $('remain').textContent=remain.toLocaleString('ko-KR')+'회';
+ $('bar').style.width=pct+'%';$('progress').textContent=g?pct.toFixed(1)+'% 달성':'목표를 설정해 줘.';
+ const chance=100*(1-Math.pow(1-1/r,state.count));
+ $('chance').textContent=chance.toFixed(3)+'%';
+}
+$('plus').onclick=()=>{state.count++;save()};
+$('minus').onclick=()=>{state.count=Math.max(0,state.count-1);save()};
+$('shinyPlus').onclick=()=>{state.count++;state.shiny++;save()};
+$('shinyMinus').onclick=()=>{state.shiny=Math.max(0,state.shiny-1);save()};
+$('goal').oninput=e=>{state.goal=Math.max(0,Number(e.target.value)||0);save()};
+$('rate').oninput=e=>{state.rate=Math.max(1,Number(e.target.value)||1);save()};
+$('reset').onclick=()=>{if(confirm('부화 횟수와 이로치 기록을 모두 초기화할까?')){state={count:0,shiny:0,goal:500,rate:4096};save()}};
+render();
+</script>
+</body>
+</html>
